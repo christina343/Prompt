@@ -1,0 +1,64 @@
+
+version: '3.8'
+
+services:
+  promptforge-ui:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=promptforge
+    command: ["./start.sh", "streamlit"]
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - promptforge-api
+      - postgres
+
+  promptforge-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=promptforge
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+    command: ["./start.sh", "api"]
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - postgres
+      
+  postgres:
+    image: postgres:14-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=promptforge
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - promptforge-ui
+      - promptforge-api
+
+volumes:
+  postgres_data:
